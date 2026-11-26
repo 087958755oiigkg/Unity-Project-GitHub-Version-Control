@@ -39,6 +39,7 @@ namespace RollABall.EditorTools
         private static void Build()
         {
             // 先建立新場景：NewScene 會卸載未使用資產，之後才載入參照，避免參照失效。
+            RollABallAudioSetup.EnsureTag(RollABallAudioSetup.PickUpTag);
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             AssetDatabase.ImportAsset(InputPath, ImportAssetOptions.ForceUpdate);
@@ -78,6 +79,9 @@ namespace RollABall.EditorTools
             player.GetComponent<Renderer>().sharedMaterial = playerMat;
             player.AddComponent<Rigidbody>();
             var ball = player.AddComponent<BallController>();
+            var audioSource = player.AddComponent<AudioSource>();
+            RollABallAudioSetup.ConfigureAudioSource(audioSource);
+            var collectSound = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Audio/SFX/CollectChime.wav");
 
             // Pickups
             var pickups = new GameObject("Pickups").transform;
@@ -86,6 +90,7 @@ namespace RollABall.EditorTools
                 float angle = i * Mathf.PI * 2f / 8f;
                 var p = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 p.name = "Pickup " + (i + 1);
+                p.tag = RollABallAudioSetup.PickUpTag;
                 p.transform.SetParent(pickups);
                 p.transform.position = new Vector3(Mathf.Cos(angle) * 6f, 0.5f, Mathf.Sin(angle) * 6f);
                 p.transform.localScale = Vector3.one * 0.5f;
@@ -114,6 +119,8 @@ namespace RollABall.EditorTools
             so.FindProperty("moveAction").objectReferenceValue = move;
             so.FindProperty("scoreText").objectReferenceValue = scoreText;
             so.FindProperty("winText").objectReferenceValue = winText.gameObject;
+            so.FindProperty("audioSource").objectReferenceValue = audioSource;
+            so.FindProperty("collectSound").objectReferenceValue = collectSound;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             // Main Camera + Cinemachine Brain

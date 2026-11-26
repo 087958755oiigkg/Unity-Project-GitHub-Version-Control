@@ -22,6 +22,14 @@ namespace RollABall
         [Tooltip("收集完所有 Pickup 後顯示的物件。")]
         [SerializeField] private GameObject winText;
 
+        [Tooltip("播放收集音效的 AudioSource，放在 Player 上；Play On Awake、Loop 關閉，Spatial Blend = 0。")]
+        [SerializeField] private AudioSource audioSource;
+
+        [Tooltip("收集 PickUp 時播放的音效。")]
+        [SerializeField] private AudioClip collectSound;
+
+        private const string PickUpTag = "PickUp";
+
         private Rigidbody rb;
         private Vector2 moveInput;
         private int score;
@@ -66,7 +74,21 @@ namespace RollABall
             rb.AddForce(new Vector3(moveInput.x, 0f, moveInput.y) * speed);
         }
 
-        public void CollectPickup()
+        private void OnTriggerEnter(Collider other)
+        {
+            if (!other.CompareTag(PickUpTag)) return;
+
+            // AudioSource 在 Player 上，收集物停用後聲音仍會播完。
+            if (audioSource != null && collectSound != null)
+            {
+                audioSource.PlayOneShot(collectSound);
+            }
+
+            other.gameObject.SetActive(false);
+            CollectPickup();
+        }
+
+        private void CollectPickup()
         {
             score++;
             UpdateScore();
