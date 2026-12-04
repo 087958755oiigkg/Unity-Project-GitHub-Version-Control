@@ -112,6 +112,8 @@ namespace RollABall.EditorTools
             var winText = CreateText(canvasGo.transform, "WinText", "You Win!", 120, TextAnchor.MiddleCenter,
                 new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, 200f));
 
+            RollABallMenuSetup.CreateBackToMenuUI(canvasGo.transform);
+
             var eventSystem = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             eventSystem.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
 
@@ -144,7 +146,7 @@ namespace RollABall.EditorTools
             vcamGo.AddComponent<CinemachineRotationComposer>();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
-            AddSceneToBuild(ScenePath);
+            RollABallMenuSetup.ConfigureBuildScenes();
             AssetDatabase.SaveAssets();
         }
 
@@ -189,14 +191,6 @@ namespace RollABall.EditorTools
             mat.color = color;
             EditorUtility.SetDirty(mat);
             return mat;
-        }
-
-        private static void AddSceneToBuild(string path)
-        {
-            var scenes = EditorBuildSettings.scenes.ToList();
-            if (scenes.Any(s => s.path == path)) return;
-            scenes.Insert(0, new EditorBuildSettingsScene(path, true));
-            EditorBuildSettings.scenes = scenes.ToArray();
         }
     }
 }
