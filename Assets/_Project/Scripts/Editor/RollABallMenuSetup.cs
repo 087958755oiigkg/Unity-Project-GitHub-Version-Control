@@ -26,6 +26,11 @@ namespace RollABall.EditorTools
         private const string BackButtonName = "BackToMenuButton";
         private const string UIManagerName = "UIManager";
 
+        /// <summary>所有按鈕共用的大小與文字大小（Homework 13 統一介面）。</summary>
+        internal static readonly Vector2 ButtonSize = new Vector2(360f, 90f);
+        internal const float ButtonFontSize = 36f;
+        internal const float ButtonSpacing = 30f;
+
         [MenuItem("Tools/Roll a Ball/Setup Main Menu")]
         public static void SetupMenu()
         {
@@ -75,7 +80,7 @@ namespace RollABall.EditorTools
             var navigation = CreateUIManager();
 
             var start = CreateTmpButton(canvas.transform, "StartGameButton", "START GAME",
-                new Vector2(0.5f, 0.5f), new Vector2(0f, -80f), new Vector2(480f, 120f), 56f);
+                new Vector2(0.5f, 0.5f), new Vector2(0f, -80f), ButtonSize, ButtonFontSize);
             UnityEventTools.AddStringPersistentListener(start.onClick, navigation.GoToScene, GameSceneName);
 
             CreateEventSystem();
@@ -103,7 +108,7 @@ namespace RollABall.EditorTools
         /// 在遊戲場景建立 UIManager（SceneNavigation）與右上角 BACK TO MENU 按鈕；重複執行會先移除舊的。
         /// RollABallSceneBuilder 重建 Main 場景時也會呼叫。
         /// </summary>
-        public static void CreateBackToMenuUI(Transform canvas)
+        public static SceneNavigation CreateBackToMenuUI(Transform canvas)
         {
             var oldButton = canvas.Find(BackButtonName);
             if (oldButton != null) Object.DestroyImmediate(oldButton.gameObject);
@@ -112,11 +117,12 @@ namespace RollABall.EditorTools
 
             var navigation = CreateUIManager();
             var back = CreateTmpButton(canvas, BackButtonName, "BACK TO MENU",
-                new Vector2(1f, 1f), new Vector2(-30f, -30f), new Vector2(340f, 80f), 34f);
+                new Vector2(1f, 1f), new Vector2(-30f, -30f), ButtonSize, ButtonFontSize);
 
             // 遊戲用 WASD 移動；關閉 UI 導覽，避免按鈕被選取後被鍵盤導覽或 Submit 誤觸。
             back.navigation = new Navigation { mode = Navigation.Mode.None };
             UnityEventTools.AddStringPersistentListener(back.onClick, navigation.GoToScene, MenuSceneName);
+            return navigation;
         }
 
         /// <summary>Scene List：MainMenu 第一個（若存在），接著 Main，其餘場景保留在後面。</summary>
@@ -140,25 +146,31 @@ namespace RollABall.EditorTools
             var go = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             var canvas = go.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            var scaler = go.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 0.5f;
+            ConfigureCanvasScaler(go.GetComponent<CanvasScaler>());
             return canvas;
         }
 
-        private static SceneNavigation CreateUIManager()
+        /// <summary>Scale With Screen Size、1920×1080、Match Width Or Height = 0.5（寬高各半）。</summary>
+        internal static void ConfigureCanvasScaler(CanvasScaler scaler)
+        {
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.matchWidthOrHeight = 0.5f;
+        }
+
+        internal static SceneNavigation CreateUIManager()
         {
             return new GameObject(UIManagerName).AddComponent<SceneNavigation>();
         }
 
-        private static void CreateEventSystem()
+        internal static void CreateEventSystem()
         {
             var eventSystem = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             eventSystem.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
         }
 
-        private static TextMeshProUGUI CreateTmpText(Transform parent, string name, string content, float size)
+        internal static TextMeshProUGUI CreateTmpText(Transform parent, string name, string content, float size)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
             go.transform.SetParent(parent, false);
@@ -170,7 +182,7 @@ namespace RollABall.EditorTools
             return text;
         }
 
-        private static Button CreateTmpButton(Transform parent, string name, string label,
+        internal static Button CreateTmpButton(Transform parent, string name, string label,
             Vector2 anchor, Vector2 anchoredPosition, Vector2 size, float fontSize)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));

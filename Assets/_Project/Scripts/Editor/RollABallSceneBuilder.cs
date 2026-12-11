@@ -103,16 +103,14 @@ namespace RollABall.EditorTools
             // UI
             var canvasGo = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvasGo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-            var scaler = canvasGo.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            RollABallMenuSetup.ConfigureCanvasScaler(canvasGo.GetComponent<CanvasScaler>());
 
             var scoreText = CreateText(canvasGo.transform, "ScoreText", "Score: 0", 48, TextAnchor.UpperLeft,
                 new Vector2(0f, 1f), new Vector2(30f, -30f), new Vector2(500f, 80f));
-            var winText = CreateText(canvasGo.transform, "WinText", "You Win!", 120, TextAnchor.MiddleCenter,
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, 200f));
 
-            RollABallMenuSetup.CreateBackToMenuUI(canvasGo.transform);
+            var navigation = RollABallMenuSetup.CreateBackToMenuUI(canvasGo.transform);
+            var winPanel = RollABallWinPanelSetup.CreateWinPanel(canvasGo.transform, navigation);
+            var winSound = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Audio/SFX/WinFanfare.wav");
 
             var eventSystem = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             eventSystem.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
@@ -120,7 +118,8 @@ namespace RollABall.EditorTools
             var so = new SerializedObject(ball);
             so.FindProperty("moveAction").objectReferenceValue = move;
             so.FindProperty("scoreText").objectReferenceValue = scoreText;
-            so.FindProperty("winText").objectReferenceValue = winText.gameObject;
+            so.FindProperty("winPanel").objectReferenceValue = winPanel;
+            so.FindProperty("winSound").objectReferenceValue = winSound;
             so.FindProperty("audioSource").objectReferenceValue = audioSource;
             so.FindProperty("collectSound").objectReferenceValue = collectSound;
             so.ApplyModifiedPropertiesWithoutUndo();

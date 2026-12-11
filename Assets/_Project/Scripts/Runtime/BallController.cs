@@ -1,11 +1,12 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 namespace RollABall
 {
     /// <summary>
-    /// 玩家球體：讀取 Gameplay/Move 輸入施加推力，並管理分數與勝利文字。
+    /// 玩家球體：讀取 Gameplay/Move 輸入施加推力，並管理分數、收集音效與勝利狀態。
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
     public class BallController : MonoBehaviour
@@ -19,8 +20,9 @@ namespace RollABall
         [Tooltip("顯示分數的 UI Text。")]
         [SerializeField] private Text scoreText;
 
-        [Tooltip("收集完所有 Pickup 後顯示的物件。")]
-        [SerializeField] private GameObject winText;
+        [Tooltip("勝利面板 WinPanel：遊戲開始時隱藏，收集完所有 Pickup 後顯示。")]
+        [FormerlySerializedAs("winText")]
+        [SerializeField] private GameObject winPanel;
 
         [Tooltip("播放收集音效的 AudioSource，放在 Player 上；Play On Awake、Loop 關閉，Spatial Blend = 0。")]
         [SerializeField] private AudioSource audioSource;
@@ -28,12 +30,16 @@ namespace RollABall
         [Tooltip("收集 PickUp 時播放的音效。")]
         [SerializeField] private AudioClip collectSound;
 
+        [Tooltip("勝利時播放一次的音效，由同一個 AudioSource 播放。")]
+        [SerializeField] private AudioClip winSound;
+
         private const string PickUpTag = "PickUp";
 
         private Rigidbody rb;
         private Vector2 moveInput;
         private int score;
         private int totalPickups;
+        private bool isGameWon = false;
 
         private void Awake()
         {
@@ -61,7 +67,7 @@ namespace RollABall
         {
             totalPickups = FindObjectsByType<Pickup>(FindObjectsSortMode.None).Length;
             UpdateScore();
-            if (winText != null) winText.SetActive(false);
+            if (winPanel != null) winPanel.SetActive(false);
         }
 
         private void OnMove(InputAction.CallbackContext context)
@@ -92,10 +98,23 @@ namespace RollABall
         {
             score++;
             UpdateScore();
-            if (score >= totalPickups && winText != null)
+            if (!isGameWon && score >= totalPickups)
             {
-                winText.SetActive(true);
+                WinGame();
             }
+        }
+
+        // 勝利事件只執行一次：isGameWon 設為 true 後不會再進入，勝利音效也只播放一次。
+        private void WinGame()
+        {
+            isGameWon = true;
+
+            if (audioSource != null && winSound != null)
+            {
+                audioSource.PlayOneShot(winSound);
+            }
+
+            if (winPanel != null) winPanel.SetActive(true);
         }
 
         private void UpdateScore()
